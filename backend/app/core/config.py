@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     # Two keys enable credential failover (NOT rate-limit bypass; org limits still apply).
     groq_api_key_1: str = ""
     groq_api_key_2: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-20b"
     groq_timeout_seconds: int = 20
     groq_max_retries: int = 2
     groq_backoff_base_seconds: float = 1.0

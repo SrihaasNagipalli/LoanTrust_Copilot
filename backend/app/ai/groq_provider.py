@@ -40,7 +40,7 @@ from .provider import AIProvider, AIResult
 logger = logging.getLogger(__name__)
 
 _GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
-_DEFAULT_MODEL = "llama-3.3-70b-versatile"
+_DEFAULT_MODEL = "openai/gpt-oss-20b"
 _DEFAULT_TIMEOUT = 20.0
 _DEFAULT_MAX_RETRIES = 2
 _DEFAULT_BACKOFF_BASE = 1.0
@@ -399,7 +399,7 @@ class GroqProvider(AIProvider):
 
         try:
             raw, key_slot = self._km.call(
-                self.model, messages, temperature=0.1, max_tokens=512
+                self.model, messages, temperature=0.1, max_tokens=1024
             )
             latency_ms = int((time.monotonic() - t0) * 1000)
             content = raw["choices"][0]["message"]["content"]
