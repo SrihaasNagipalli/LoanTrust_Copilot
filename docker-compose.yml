@@ -37,6 +37,8 @@ services:
       retries: 10
     ports:
       - "8000:8000"
+    volumes:
+      - ./data:/app/data:ro
 
   web:
     build:

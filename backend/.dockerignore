@@ -3,4 +3,4 @@ __pycache__
 *.pyc
 *.db
 .pytest_cache
-tests
+# include tests in build context for containerized verification

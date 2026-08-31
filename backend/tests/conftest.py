@@ -1,11 +1,14 @@
 """Test setup: force a throwaway SQLite DB and seed the three demo roles.
 
-Env is set BEFORE importing the app so cached settings pick it up.
+Env is set BEFORE importing the app so cached settings pick it up. These are hard
+overrides, not `setdefault` — the dev/demo container always has DATABASE_URL pointed at
+the real Postgres instance, and a `setdefault` there would silently no-op, leaving the
+test suite's `drop_all`/`create_all` fixture to wipe the live demo database.
 """
 import os
 
-os.environ.setdefault("DATABASE_URL", "sqlite:///./test_loantrust.db")
-os.environ.setdefault("JWT_SECRET", "test-secret-key-minimum-32-bytes!!")
+os.environ["DATABASE_URL"] = "sqlite:///./test_loantrust.db"
+os.environ["JWT_SECRET"] = "test-secret-key-minimum-32-bytes!!"
 
 import pytest
 from fastapi.testclient import TestClient

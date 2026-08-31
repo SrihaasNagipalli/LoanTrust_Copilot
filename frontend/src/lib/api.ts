@@ -143,8 +143,11 @@ export const api = {
   listUploads: () => request<Page<UploadListItem>>("/uploads?limit=50"),
   getUpload: (id: string) => request<UploadSummary>(`/uploads/${id}`),
   listAttentionLoans: () => request<Page<LoanListItem>>("/loans?attention=true&limit=15"),
-  validate: (sourceFileId: string) =>
-    request<ValidationResult>(`/validate?source_file_id=${sourceFileId}`, { method: "POST" }),
+  validate: (sourceFileId?: string) =>
+    request<ValidationResult>(
+      sourceFileId ? `/validate?source_file_id=${sourceFileId}` : "/validate",
+      { method: "POST" },
+    ),
 
   summaryData: () => request<Summary>("/summary"),
 

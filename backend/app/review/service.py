@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from ..audit.service import build_event
 from ..core.ids import new_id
-from ..ingestion.normalize import normalize_row
+from ..ingestion.normalize import field_provenance_entry, normalize_row
 from ..models.loan import Loan
 from ..models.review import ReviewDecision
 from ..models.validation import LoanException
@@ -112,6 +112,19 @@ def edit_field(db: Session, *, loan_pk: str, reviewer_id: str, field: str, value
     canonical, _notes = normalize_row({field: value})  # deterministic coercion, same as ingestion
     coerced = canonical[field]
     setattr(loan, field, coerced)
+
+    # Keep stored provenance in sync — provenance-driven rules (invalid_date_format) read
+    # loan.field_provenance, not the live column, so a stale "failed" entry would otherwise
+    # make the exception re-fire forever regardless of the edit.
+    provenance = list(loan.field_provenance or [])
+    entry = field_provenance_entry(field, value)
+    for i, p in enumerate(provenance):
+        if p.get("field") == field:
+            provenance[i] = entry
+            break
+    else:
+        provenance.append(entry)
+    loan.field_provenance = provenance
 
     db.add(ReviewDecision(
         id=new_id(), loan_pk=loan_pk, reviewer_id=reviewer_id, action="edit_field",

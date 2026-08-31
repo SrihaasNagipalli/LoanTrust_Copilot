@@ -29,7 +29,6 @@ import threading
 import time
 from unittest.mock import MagicMock, patch
 
-import httpx
 import pytest
 
 from app.ai.groq_provider import (
@@ -40,7 +39,6 @@ from app.ai.groq_provider import (
     GroqProviderError,
     GroqRateLimitError,
     _KeyState,
-    build_groq_provider,
 )
 from app.ai.provider import AIResult, MockAIProvider, get_ai_provider
 

@@ -48,7 +48,7 @@ export default function OperatorDashboard() {
   });
 
   const validate = useMutation({
-    mutationFn: (sourceFileId: string) => api.validate(sourceFileId),
+    mutationFn: (sourceFileId?: string) => api.validate(sourceFileId),
     onSuccess: (r) => {
       const t = r.totals as Record<string, unknown>;
       const bySev = (t.by_severity ?? {}) as Record<string, number>;
@@ -95,8 +95,20 @@ export default function OperatorDashboard() {
 
         {/* Upload */}
         <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="font-semibold mb-1">Upload loan tape</h2>
-          <p className="text-sm text-slate-500 mb-4">CSV with the canonical loan columns. Raw rows are preserved immutably.</p>
+          <div className="flex items-start justify-between gap-4 mb-1">
+            <div>
+              <h2 className="font-semibold">Upload loan tape</h2>
+              <p className="text-sm text-slate-500">CSV with the canonical loan columns. Raw rows are preserved immutably.</p>
+            </div>
+            <button
+              onClick={() => validate.mutate(undefined)}
+              disabled={validate.isPending}
+              title="Re-run validation on all imported loans — needed before new or re-uploaded records show up as exceptions for reviewers"
+              className="shrink-0 rounded-lg bg-indigo-600 text-white px-3 py-1.5 text-sm font-medium disabled:opacity-50 hover:bg-indigo-700"
+            >
+              {validate.isPending ? "Validating…" : "Run validation"}
+            </button>
+          </div>
           <div className="flex items-center gap-3">
             <input ref={fileRef} type="file" accept=".csv,text/csv" className="text-sm" />
             <button
@@ -140,11 +152,17 @@ export default function OperatorDashboard() {
                 </p>
               )}
               <p className="text-xs text-slate-500 mt-1">file sha-256: <code>{last.file_hash.slice(0, 16)}…</code></p>
-              {!last.duplicate && (
-                <button onClick={() => validate.mutate(last.id)} disabled={validate.isPending}
-                  className="mt-3 rounded-lg bg-indigo-600 text-white px-3 py-1.5 text-sm disabled:opacity-50">
-                  {validate.isPending ? "Validating…" : "Run validation"}
-                </button>
+              <button
+                onClick={() => validate.mutate(last.duplicate ? last.original_upload_id! : last.id)}
+                disabled={validate.isPending}
+                className="mt-3 rounded-lg bg-indigo-600 text-white px-3 py-1.5 text-sm disabled:opacity-50"
+              >
+                {validate.isPending ? "Validating…" : "Run validation"}
+              </button>
+              {last.duplicate && (
+                <p className="text-xs text-slate-500 mt-1">
+                  Validates the loans imported by the original upload — duplicate content isn't re-imported.
+                </p>
               )}
               {validateMsg && <p className="text-sm text-indigo-700 mt-2">{validateMsg}</p>}
               {last.failed_samples.length > 0 && (

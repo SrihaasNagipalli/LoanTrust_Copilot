@@ -147,6 +147,38 @@ def _canon_str(v) -> str | None:
     return str(v)
 
 
+def field_provenance_entry(field: str, raw_value: str) -> dict:
+    """Provenance record for a single field, using the same rules as `normalize_row_full`.
+
+    Used when a reviewer edits a field post-ingestion: the stored `field_provenance` must be
+    refreshed for that field, or provenance-driven rules (e.g. `invalid_date_format`) would
+    keep reading the stale ingestion-time raw value and re-fire forever, even after the
+    canonical value is fixed.
+    """
+    canonical, notes = normalize_row({field: raw_value})
+    cval = canonical.get(field)
+    cstr = _canon_str(cval)
+    raw_value = raw_value or ""
+    if raw_value.strip() == "":
+        status = "empty"
+    elif cval is None:
+        status = "failed"
+    elif cstr == raw_value:
+        status = "ok"
+    else:
+        status = "coerced"
+    if notes and cval is not None and status != "failed":
+        status = "review"
+    return {
+        "field": field,
+        "source_column": field,
+        "raw_value": raw_value,
+        "transformation": FIELD_TRANSFORMATIONS.get(field, "trim"),
+        "canonical_value": cstr,
+        "status": status,
+    }
+
+
 def normalize_row_full(raw: dict) -> tuple[dict, list, list]:
     """Return (canonical, notes, field_provenance).
 
