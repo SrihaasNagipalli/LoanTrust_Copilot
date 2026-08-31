@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,18 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "sqlite:///./loantrust.db"
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalize_database_url(cls, v: str) -> str:
+        """Managed Postgres providers (Render, Heroku-style) hand out `postgres://` or a
+        bare `postgresql://` URL; SQLAlchemy needs the psycopg3 driver spelled out or it
+        falls back to psycopg2 (not installed) and fails to connect."""
+        if v.startswith("postgres://"):
+            return "postgresql+psycopg://" + v[len("postgres://"):]
+        if v.startswith("postgresql://"):
+            return "postgresql+psycopg://" + v[len("postgresql://"):]
+        return v
 
     jwt_secret: str = "dev-secret-change-me"
     jwt_algorithm: str = "HS256"

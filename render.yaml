@@ -1,0 +1,65 @@
+## Render Blueprint for LoanTrust Copilot.
+##
+## Deploys three resources:
+##   1. loantrust-copilot-db   - managed Postgres
+##   2. loantrust-copilot-api  - FastAPI backend (Docker, backend/Dockerfile)
+##   3. loantrust-copilot-web  - the Vite/React frontend, built as a static site
+##
+## See docs/deploy-render.md for the full walkthrough, including the one manual
+## step Render's blueprint can't do for you: wiring the two services' real URLs
+## into each other's env vars after the first deploy.
+
+databases:
+  - name: loantrust-copilot-db
+    plan: free
+    databaseName: loantrust
+    user: loantrust
+
+services:
+  - type: web
+    name: loantrust-copilot-api
+    runtime: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    plan: free
+    healthCheckPath: /readyz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: loantrust-copilot-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AI_PROVIDER
+        value: mock # switch to "groq" once GROQ_API_KEY_1 is set below
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GROQ_API_KEY_1
+        sync: false
+      - key: GROQ_API_KEY_2
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: CORS_ORIGINS
+        # Placeholder — after the first deploy, set this to the actual
+        # loantrust-copilot-web URL Render assigns (see docs/deploy-render.md).
+        value: https://loantrust-copilot-web.onrender.com
+      - key: LOG_LEVEL
+        value: info
+
+  - type: web
+    name: loantrust-copilot-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: VITE_API_URL
+        # Placeholder — after the first deploy, set this to the actual
+        # loantrust-copilot-api URL Render assigns, then trigger a rebuild
+        # (this is a build-time value, baked into the JS bundle).
+        value: https://loantrust-copilot-api.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
